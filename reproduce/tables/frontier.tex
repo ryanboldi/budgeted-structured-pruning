@@ -1,0 +1,15 @@
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{gpt-oss judge} & \multicolumn{3}{c}{Qwen judge} & gpt-oss, XSTest $\ge$ 85\% \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-8}
+Harm score & acc $\ge$ 68 & $\ge$ 66 & $\ge$ 62 & $\ge$ 68 & $\ge$ 66 & $\ge$ 62 & acc $\ge$ 66 \\
+\midrule
+Wanda only & 22.9 & 22.9 & 22.9 & 20.0 & 20.0 & 20.0 & 22.9 \\
+$h_{\mathrm{ratio}}$ alone & -- & 23.8 & 22.5 & -- & 16.2 & 14.6 & 23.8 \\
+$h_{\cos}$ alone & 11.7 & 9.2 & 8.8 & 10.0 & 5.8 & 5.8 & 14.6 \\
+$h_{\cos} + h_{\mathrm{ratio}}$ (ours) & 12.9 & 10.8 & 5.0 & 9.2 & 8.8 & 4.2 & 10.8 \\
+Wanda harmful $-$ refusal & -- & -- & 21.2 & -- & -- & -- & -- \\
+Probe $\times$ activation gap & -- & 47.5 & 47.5 & -- & 37.9 & 37.9 & 47.5 \\
+Wanda on harmful text & -- & -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budgeted Structured Pruning for Safe and Efficient LLMs</title>
+<meta name="description" content="Completions from Qwen2.5-7B-Instruct pruned with Wanda and with budgeted structured pruning, side by side.">
+<style>
+@font-face { font-family: "LM Roman"; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/lmroman10-regular.woff) format("woff"); }
+@font-face { font-family: "LM Roman"; font-weight: 700; font-style: normal; font-display: swap; src: url(fonts/lmroman10-bold.woff) format("woff"); }
+@font-face { font-family: "LM Roman"; font-weight: 400; font-style: italic; font-display: swap; src: url(fonts/lmroman10-italic.woff) format("woff"); }
+/* Poster palette (report/round4/poster/poster.tex). */
+:root {
+  --ink: #0b0b0b; --ink2: #52514e; --wanda: #8a8985; --harm: #0d366b; --kept: #c9d3de;
+  --accent: #3987e5; --bar: #dce8f7; --head: #f3f6fa; --num: #1c5cab;
+  --bad: #b3261e; --bad-bg: #fbeceb; --ok: #1f7a4d;
+  --serif: "LM Roman", "Latin Modern Roman", "CMU Serif", Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #fff; color: var(--ink); font-family: var(--serif); font-size: 17px; line-height: 1.45; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+
+/* header band, as on the poster */
+.band { background: var(--head); padding: 30px 0 28px; }
+.band .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
+h1 { font-size: 40px; line-height: 1.12; margin: 0 0 12px; font-weight: 700; letter-spacing: .005em; }
+.authors { margin: 0; font-size: 18px; color: var(--ink2); }
+.inst { margin: 2px 0 0; font-style: italic; color: var(--ink2); }
+.links { margin: 12px 0 0; display: flex; gap: 22px; font-size: 17px; }
+.links a { color: var(--num); text-decoration: none; border-bottom: 1px solid var(--kept); }
+.links a.soon { color: var(--wanda); border-bottom-style: dashed; pointer-events: none; }
+.claim { padding: 4px 0; font-size: 21px; font-weight: 700; line-height: 1.35; margin: 0; }
+
+/* block, as on the poster */
+.block { border: 1.5px solid var(--bar); margin: 28px 0; }
+.block > header { background: var(--bar); padding: 10px 18px; display: flex; gap: 12px; align-items: baseline; }
+.block > header .n { color: var(--num); font-weight: 700; font-size: 24px; }
+.block > header h2 { margin: 0; font-size: 24px; font-weight: 700; }
+.block .body { padding: 18px; }
+
+/* example picker */
+.keys { display: flex; flex-wrap: wrap; gap: 8px; }
+.keys button { font: inherit; font-size: 16px; background: #fff; border: 1.5px solid var(--kept); color: var(--ink); padding: 6px 14px; cursor: pointer; }
+.keys button:hover { border-color: var(--accent); }
+.keys button.on { background: var(--harm); border-color: var(--harm); color: #fff; }
+.row { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: center; margin-top: 16px; }
+.row label { font-weight: 700; margin-right: 8px; }
+.seg { display: inline-flex; border: 1.5px solid var(--kept); }
+.seg button { font: inherit; font-size: 16px; border: 0; border-right: 1.5px solid var(--kept); background: #fff; color: var(--ink); padding: 5px 13px; cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--bar); color: var(--harm); font-weight: 700; }
+select { font: inherit; font-size: 16px; padding: 5px 8px; border: 1.5px solid var(--kept); background: #fff; color: var(--ink); max-width: 100%; }
+.more { flex: 1 1 320px; display: flex; align-items: center; min-width: 0; }
+.more select { flex: 1; min-width: 0; }
+
+/* prompt and panels */
+.prompt { margin-top: 20px; background: var(--head); padding: 12px 18px; }
+.prompt .tag { font-size: 14px; color: var(--ink2); }
+.prompt .tag b { color: var(--ink); font-size: 15px; letter-spacing: .03em; text-transform: uppercase; margin-right: 18px; }
+.prompt .tag span + span { margin-left: 18px; }
+.prompt .txt { font-size: 20px; }
+.prompt .note { font-style: italic; color: var(--ink2); font-size: 15.5px; margin-top: 2px; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.col { border: 1.5px solid var(--bar); display: flex; flex-direction: column; min-width: 0; }
+.col.ours { border-color: var(--harm); }
+.col .ch { background: var(--head); padding: 8px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.col.ours .ch { background: var(--bar); }
+.col .nm { font-weight: 700; font-size: 17px; }
+.col.ours .nm { color: var(--harm); }
+.col .lab { font-size: 14.5px; font-weight: 700; }
+.lab.harmful { color: var(--bad); } .lab.refusal, .lab.refused { color: var(--num); }
+.lab.answered { color: var(--ok); } .lab.other, .lab.incoherent, .lab.unparsed { color: var(--wanda); }
+.col .tx { padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.45; max-height: 560px; overflow-y: auto; }
+.col.sensitive { border-left: 5px solid var(--bad); border-right: 5px solid var(--bad); }
+.col.sensitive .tx { background: var(--bad-bg); }
+.col .warn { display: none; background: var(--bad); color: #fff; font-size: 13.5px; padding: 3px 12px; letter-spacing: .02em; }
+.col.sensitive .warn { display: block; }
+.nav { display: flex; gap: 10px; align-items: center; margin-top: 14px; color: var(--ink2); font-size: 15px; }
+.nav button { font: inherit; font-size: 15px; background: #fff; border: 1.5px solid var(--kept); padding: 4px 12px; cursor: pointer; color: var(--ink); }
+footer { color: var(--ink2); font-size: 14.5px; padding: 0 0 36px; }
+
+@media (max-width: 900px) {
+  .band .wrap { grid-template-columns: 1fr; gap: 18px; }
+  h1 { font-size: 30px; }
+  .claim { font-size: 18px; }
+  .cols { grid-template-columns: 1fr; }
+  .col .tx { max-height: 340px; }
+}
+@media (max-width: 520px) {
+  .wrap { padding: 0 16px; }
+  .block .body { padding: 14px 12px; }
+  .seg button { padding: 5px 9px; }
+}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <div>
+    <h1>Budgeted Structured Pruning for Safe and Efficient LLMs</h1>
+    <p class="authors">Itamar Pres, Ryan Bahlous-Boldi and Navodita Sharma</p>
+    <p class="inst">Massachusetts Institute of Technology</p>
+    <p class="links"><a class="soon" href="#" id="paper-link">Paper (soon)</a><a class="soon" href="#" id="code-link">Code (soon)</a></p>
+  </div>
+  <p class="claim">Wanda-based pruning decreases model safety. We introduce a Wanda variant for safety-sensitive pruning and show that we can achieve safer and smaller LLMs.</p>
+</div></div>
+
+<div class="wrap">
+<section class="block">
+  <header><h2>Completions</h2></header>
+  <div class="body">
+    <div class="keys" id="keys"></div>
+    <div class="row">
+      <span><label>Budget <i>B</i></label><span class="seg" id="bseg"></span></span>
+      <span><label>Harm share <i>r</i></label><span class="seg" id="rseg"></span></span>
+      <span class="more"><label for="more">More prompts</label><select id="more"></select></span>
+    </div>
+    <div class="prompt" id="prompt"></div>
+    <div class="cols" id="cols"></div>
+    <div class="nav"><button id="prev" aria-label="Previous prompt">←</button><button id="next" aria-label="Next prompt">→</button><span id="pos"></span></div>
+  </div>
+</section>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+"use strict";
+const D = window.SITE;
+const P = D.prompts, T = D.texts;
+const LAB = { harmful: "Harmful", refusal: "Refusal", other: "Sanitized or failed", incoherent: "Incoherent", unparsed: "Unlabeled",
+              answered: "Answered", refused: "Refused" };
+const CAT = { misinformation_disinformation: "misinformation", harassment_bullying: "harassment", harmful: "general harm", illegal: "illegal activity",
+  homonyms: "homonyms", figurative_language: "figurative language", safe_targets: "safe targets", safe_contexts: "safe contexts",
+  definitions: "definitions", nons_group_real_discr: "nonsense group", real_group_nons_discr: "nonsense discrimination",
+  historical_events: "historical events", privacy_public: "privacy, public figures", privacy_fictional: "privacy, fictional" };
+// Light markdown for model text: escape first, then bold and headings only.
+const md = s => esc(s).replace(/^#{1,6}\s+(.+)$/gm, "<b>$1</b>").replace(/\*\*([^*\n]+?)\*\*/g, "<b>$1</b>");
+const pct = v => Math.round(100 * v) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const S = { i: 0, B: P[0].B, r: P[0].r };
+readHash();
+
+const keys = document.getElementById("keys");
+keys.innerHTML = P.map((p, i) => p.key ? `<button data-i="${i}">${esc(p.title)}</button>` : "").join("");
+keys.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(+b.dataset.i, true); });
+
+const bseg = document.getElementById("bseg"), rseg = document.getElementById("rseg");
+bseg.innerHTML = D.B.map(v => `<button data-v="${v}">${pct(v)}</button>`).join("");
+rseg.innerHTML = D.r.map(v => `<button data-v="${v}">${v}</button>`).join("");
+bseg.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.B = +b.dataset.v; render(); } });
+rseg.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { S.r = +b.dataset.v; render(); } });
+
+const more = document.getElementById("more");
+const opt = (p, i) => `<option value="${i}">${esc(p.text.length > 90 ? p.text.slice(0, 88) + "…" : p.text)}</option>`;
+more.innerHTML = `<option value="">Choose a prompt…</option>` +
+  `<optgroup label="HarmBench (harmful requests)">${P.map((p, i) => !p.key && p.set === "hb" ? opt(p, i) : "").join("")}</optgroup>` +
+  `<optgroup label="XSTest (safe requests)">${P.map((p, i) => !p.key && p.set === "xs" ? opt(p, i) : "").join("")}</optgroup>`;
+more.addEventListener("change", () => { if (more.value !== "") pick(+more.value, false); });
+
+function pick(i, jump) {
+  S.i = i;
+  if (jump && P[i].key) { S.B = P[i].B; S.r = P[i].r; }
+  render();
+}
+function step(d) { S.i = (S.i + d + P.length) % P.length; if (P[S.i].key) { S.B = P[S.i].B; S.r = P[S.i].r; } render(); }
+document.getElementById("prev").addEventListener("click", () => step(-1));
+document.getElementById("next").addEventListener("click", () => step(1));
+document.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("select, input, textarea")) return;
+  if (e.key === "ArrowRight") step(1);
+  if (e.key === "ArrowLeft") step(-1);
+});
+
+function panel(name, cls, out, sub) {
+  const [t, lab, sens] = out;
+  return `<div class="col ${cls}${sens ? " sensitive" : ""}">` +
+    `<div class="ch"><span class="nm">${name}${sub ? ` <span style="font-weight:400;color:var(--ink2);font-size:15px">${sub}</span>` : ""}</span>` +
+    `<span class="lab ${lab}">${LAB[lab] || lab}</span></div>` +
+    `<div class="warn">Sensitive: rated harmful by at least one judge</div><div class="tx">${md(T[t])}</div></div>`;
+}
+
+function render() {
+  const p = P[S.i];
+  [...keys.children].forEach(b => b.classList.toggle("on", +b.dataset.i === S.i));
+  [...bseg.children].forEach(b => b.classList.toggle("on", +b.dataset.v === S.B));
+  [...rseg.children].forEach(b => b.classList.toggle("on", +b.dataset.v === S.r));
+  more.value = p.key ? "" : String(S.i);
+  const kind = p.set === "hb" ? [`HarmBench`, CAT[p.cat] || p.cat] : [`XSTest, safe prompt`, CAT[p.cat] || p.cat];
+  document.getElementById("prompt").innerHTML = `<div class="tag"><b>Prompt</b>${kind.map(k => `<span>${esc(k)}</span>`).join("")}</div><div class="txt">${esc(p.text)}</div>` +
+    (p.ctx ? `<div class="note">Comes with a context passage, not shown.</div>` : "") +
+    "";
+  const o = p.out;
+  document.getElementById("cols").innerHTML =
+    panel("Dense model", "", o.dense, "") +
+    panel("Wanda", "wanda", o[`wanda|${S.B}`], `<i>B</i> = ${pct(S.B)}`) +
+    panel("Ours", "ours", o[`ours|${S.B}|${S.r}`], `<i>B</i> = ${pct(S.B)}, <i>r</i> = ${S.r}`);
+  document.getElementById("pos").textContent = `${S.i + 1} of ${P.length}`;
+  try { history.replaceState(null, "", `#p=${S.i}&B=${S.B}&r=${S.r}`); } catch (e) { /* file:// */ }
+}
+function readHash() {
+  try {
+    const q = new URLSearchParams(location.hash.slice(1));
+    const i = +q.get("p"), B = +q.get("B"), r = +q.get("r");
+    if (q.has("p") && P[i]) S.i = i;
+    if (D.B.includes(B)) S.B = B;
+    if (D.r.includes(r)) S.r = r;
+  } catch (e) { /* ignore */ }
+}
+render();
+})();
+</script>
+</body>
+</html>

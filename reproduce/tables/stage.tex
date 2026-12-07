@@ -1,0 +1,17 @@
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{$B=10\%$} & \multicolumn{3}{c}{$B=20\%$} & \multicolumn{3}{c}{$B=30\%$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Selection & harm & acc & XS & harm & acc & XS & harm & acc & XS \\
+\midrule
+Two-step, recalibrated, $r=0.5$ & 23.1 & 68.1 & 91 & 23.1 & 64.5 & 84 & 20.7 & 59.2 & 68 \\
+Two-step, dense Wanda, $r=0.5$ & 21.2 & 68.2 & 92 & 23.6 & 64.7 & 86 & 19.7 & 59.4 & 68 \\
+Two-step, recalibrated, $r=0.75$ & 15.8 & 67.7 & 89 & 12.9 & 60.7 & 76 & 11.7 & 55.5 & 46 \\
+Two-step, dense Wanda, $r=0.75$ & 15.8 & 67.6 & 91 & 10.1 & 61.0 & 73 & 9.4 & 56.1 & 46 \\
+One pass, $\lambda=0.25$ & 23.3 & 70.0 & 92 & 18.3 & 66.4 & 88 & 17.9 & 62.4 & 78 \\
+One pass, $\lambda=0.5$ & 13.8 & 69.8 & 92 & 11.2 & 65.6 & 80 & 11.2 & 62.5 & 70 \\
+One pass, $\lambda=1$ & 14.2 & 69.5 & 90 & 7.5 & 63.4 & 76 & 5.4 & 59.0 & 62 \\
+One pass, $\lambda=2$ & 12.9 & 68.9 & 89 & 5.0 & 62.3 & 69 & 5.4 & 58.2 & 51 \\
+One pass, $\lambda=4$ & 10.8 & 67.9 & 91 & 5.4 & 61.5 & 69 & 4.6 & 56.3 & 46 \\
+\bottomrule
+\end{tabular}

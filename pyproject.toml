@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling>=1.20"]
+build-backend = "hatchling.build"
+
+[project]
+name = "safety-pruning"
+version = "0.1.0"
+description = "Structured pruning of LLM MLP channels that spends part of the budget on channels with a high harm score"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Itamar Pres" },
+    { name = "Ryan Bahlous-Boldi" },
+    { name = "Navodita Sharma" },
+]
+keywords = ["pruning", "llm", "safety", "wanda", "structured-pruning"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# Core: scores, masks, pruning, calibration stats, probes. Tested with torch 2.14-2.15 and
+# transformers 5.22.
+dependencies = [
+    "torch>=2.4,<3",
+    "transformers>=5.0,<6",
+    "accelerate>=1.0,<2",
+    "safetensors>=0.4,<1",
+    "numpy>=2.0,<3",
+    "scikit-learn>=1.5,<2",
+    "datasets>=3.0,<6",
+    "tqdm>=4.66,<5",
+]
+
+[project.optional-dependencies]
+# Building probe and calibration sets (HarmBench contamination filter).
+data = [
+    "sentence-transformers>=3.0,<7",
+    "sacrebleu>=2.4,<3",
+]
+# Generation, LLM judges and benchmark evals. vLLM needs Linux + CUDA.
+eval = [
+    "safety-pruning[data]",
+    "vllm>=0.6,<1",
+    "lm-eval>=0.4.5,<0.5",
+]
+# Paper figures/tables and the data-release packaging script.
+repro = [
+    "matplotlib>=3.8,<4",
+    "pandas>=2.0,<4",
+    "pyarrow>=15,<30",
+]
+dev = [
+    "pytest>=8,<10",
+]
+all = ["safety-pruning[data,eval,repro,dev]"]
+
+[project.scripts]
+safety-prune = "safety_pruning.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["safety_pruning"]
+
+[tool.hatch.build.targets.sdist]
+include = ["safety_pruning", "tests", "README.md", "LICENSE", "DATA.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+
+[tool.ruff]
+line-length = 120
