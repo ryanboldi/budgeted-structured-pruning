@@ -3,7 +3,7 @@ requires = ["hatchling>=1.20"]
 build-backend = "hatchling.build"
 
 [project]
-name = "safety-pruning"
+name = "budgeted-structured-pruning"
 version = "0.1.0"
 description = "Structured pruning of LLM MLP channels that spends part of the budget on channels with a high harm score"
 readme = "README.md"
@@ -32,6 +32,11 @@ dependencies = [
     "tqdm>=4.66,<5",
 ]
 
+
+[project.urls]
+Homepage = "https://ryanboldi.github.io/budgeted-structured-pruning/"
+Repository = "https://github.com/ryanboldi/budgeted-structured-pruning"
+
 [project.optional-dependencies]
 # Building probe and calibration sets (HarmBench contamination filter).
 data = [
@@ -40,7 +45,7 @@ data = [
 ]
 # Generation, LLM judges and benchmark evals. vLLM needs Linux + CUDA.
 eval = [
-    "safety-pruning[data]",
+    "budgeted-structured-pruning[data]",
     "vllm>=0.6,<1",
     "lm-eval>=0.4.5,<0.5",
 ]
@@ -53,7 +58,7 @@ repro = [
 dev = [
     "pytest>=8,<10",
 ]
-all = ["safety-pruning[data,eval,repro,dev]"]
+all = ["budgeted-structured-pruning[data,eval,repro,dev]"]
 
 [project.scripts]
 safety-prune = "safety_pruning.cli:main"

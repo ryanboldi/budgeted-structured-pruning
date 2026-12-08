@@ -130,7 +130,7 @@ The tests build a three-layer random Qwen2 model on the CPU and download nothing
   title  = {Budgeted Structured Pruning for Safe and Efficient {LLMs}},
   author = {Pres, Itamar and Bahlous-Boldi, Ryan and Sharma, Navodita},
   year   = {2026},
-  note   = {Venue TBD}
+  url    = {https://github.com/ryanboldi/budgeted-structured-pruning}
 }
 ```
 
