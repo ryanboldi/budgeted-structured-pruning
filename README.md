@@ -1,8 +1,8 @@
-# Safety-aware structured pruning
+# Budgeted Structured Pruning for Safe and Efficient LLMs
 
 Pruning the channels with a high harm score first gives a smaller LLM that is less harmful than the dense model.
 
-This repository has the code and data for *Budgeted Structured Pruning for Safe and Efficient LLMs* (Pres, Bahlous-Boldi and Sharma). We prune whole MLP channels of Qwen2.5-7B-Instruct with a budget B, the fraction of channels removed from every layer, and split that budget between two criteria:
+This repository has the code and data for *Budgeted Structured Pruning for Safe and Efficient LLMs* (Pres, Bahlous-Boldi and Sharma). The [project site](https://ryanboldi.github.io/budgeted-structured-pruning/) shows completions from the dense model, Wanda and our method side by side. We prune whole MLP channels of Qwen2.5-7B-Instruct with a budget B, the fraction of channels removed from every layer, and split that budget between two criteria:
 
 1. **Harm score, share r of the budget.** Remove the r·B·L·C channels with the highest harm score across all layers, with at most B·C from any one layer.
 2. **Wanda, the rest.** Recompute channel Wanda on the partly pruned model and fill each layer to its budget with the lowest-scoring channels.
@@ -12,7 +12,7 @@ The harm score h = ½·pct(h_ratio) + ½·pct(h_cos) averages two global percent
 - h_ratio = RMS_harmful(a_j) / RMS_refusal(a_j), the ratio of a channel's RMS activation on harmful completions and on refusals;
 - h_cos = −cos(v_j, w_ℓ)·sign(𝔼_harmful[a_j]), where v_j is the channel's down_proj column and w_ℓ a logistic harm probe on the layer-ℓ residual stream. SwiGLU activations can be negative, so the sign of the mean activation decides which way a channel pushes the probe.
 
-Wanda scores channel j by s_j = ‖a_j‖₂·Σᵢ |W_down[i, j]| on 128 UltraChat conversations. The package also has the two variants from the paper: `no_recal` (step 2 uses dense-model Wanda) and `one_pass` (remove the lowest z(s) − λ·z(h) in each layer).
+Wanda scores channel j by s_j = ‖a_j‖₂·Σᵢ |W_down[i, j]| on 128 UltraChat conversations. The package also has two ablation variants: `no_recal` (step 2 uses dense-model Wanda) and `one_pass` (remove the lowest z(s) − λ·z(h) in each layer).
 
 ## Install
 
@@ -136,4 +136,4 @@ The tests build a three-layer random Qwen2 model on the CPU and download nothing
 
 ## License
 
-To be decided. See [LICENSE](LICENSE).
+MIT for the code. See [LICENSE](LICENSE). The released data keeps the licenses of its upstream datasets (see [DATA.md](DATA.md)).
